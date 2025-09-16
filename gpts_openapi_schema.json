@@ -1,0 +1,556 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Production Management API",
+    "description": "API cho hệ thống quản lý sản xuất với nhận diện khuôn mặt",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://chamcong-ksl.bingoexv.com",
+      "description": "Production server"
+    }
+  ],
+  "paths": {
+    "/api/gpts/health": {
+      "get": {
+        "summary": "Health Check",
+        "description": "Kiểm tra trạng thái API và kết nối database",
+        "operationId": "healthCheck",
+        "tags": ["System"],
+        "responses": {
+          "200": {
+            "description": "API hoạt động bình thường",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["healthy", "unhealthy"],
+                      "example": "healthy"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Database connection successful"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2025-06-30T11:30:00"
+                    },
+                    "version": {
+                      "type": "string",
+                      "example": "1.0.0"
+                    },
+                    "service": {
+                      "type": "string",
+                      "example": "Face Recognition Production API"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "error"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Database connection failed"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gpts/search_records": {
+      "post": {
+        "summary": "Tìm kiếm dữ liệu sản xuất",
+        "description": "Tìm kiếm bản ghi sản xuất theo tên nhân viên, mã nhân viên, hoặc khoảng thời gian",
+        "operationId": "searchProductionRecords",
+        "tags": ["Production"],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Tên nhân viên (tùy chọn)",
+                    "example": "Nguyễn Văn A"
+                  },
+                  "human_code": {
+                    "type": "string",
+                    "description": "Mã nhân viên (tùy chọn)",
+                    "example": "NV001"
+                  },
+                  "date_from": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Ngày bắt đầu (YYYY-MM-DD, tùy chọn)",
+                    "example": "2025-01-01"
+                  },
+                  "date_to": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Ngày kết thúc (YYYY-MM-DD, tùy chọn)",
+                    "example": "2025-06-30"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Số lượng kết quả tối đa (mặc định: 20)",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "example": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tìm kiếm thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID bản ghi",
+                            "example": "12345678-1234-1234-1234-123456789012"
+                          },
+                          "ngay_thuc_hien": {
+                            "type": "string",
+                            "description": "Ngày thực hiện",
+                            "example": "2025-06-30 10:30:00"
+                          },
+                          "ho_va_ten": {
+                            "type": "string",
+                            "description": "Họ và tên nhân viên",
+                            "example": "Nguyễn Văn A"
+                          },
+                          "trello_id": {
+                            "type": "string",
+                            "description": "Trello ID",
+                            "example": "TRELLO001"
+                          },
+                          "thanh_pham": {
+                            "type": "string",
+                            "description": "Tên thành phẩm",
+                            "example": "Cà chua - Hộp 500g"
+                          },
+                          "so_luong_ghi_chep": {
+                            "type": "integer",
+                            "description": "Số lượng ghi chép",
+                            "example": 100
+                          },
+                          "so_nguoi_trong_nhom": {
+                            "type": "integer",
+                            "description": "Số người trong nhóm",
+                            "example": 5
+                          },
+                          "ghi_chu": {
+                            "type": "string",
+                            "description": "Ghi chú",
+                            "example": "Sản xuất theo đơn hàng"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Tổng số bản ghi tìm thấy",
+                      "example": 1
+                    },
+                    "query_info": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "example": "Nguyễn Văn A"
+                        },
+                        "human_code": {
+                          "type": "string",
+                          "example": ""
+                        },
+                        "date_from": {
+                          "type": "string",
+                          "example": "2025-01-01"
+                        },
+                        "date_to": {
+                          "type": "string",
+                          "example": "2025-06-30"
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 20
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Invalid parameters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Database connection failed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gpts/get_stats": {
+      "get": {
+        "summary": "Lấy thống kê tổng quan",
+        "description": "Lấy thông tin thống kê về sản xuất bao gồm tổng số bản ghi, công nhân, sản lượng và top sản phẩm",
+        "operationId": "getProductionStats",
+        "tags": ["Statistics"],
+        "responses": {
+          "200": {
+            "description": "Thống kê thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "stats": {
+                      "type": "object",
+                      "properties": {
+                        "tong_so_ban_ghi": {
+                          "type": "integer",
+                          "description": "Tổng số bản ghi",
+                          "example": 1500
+                        },
+                        "tong_so_cong_nhan": {
+                          "type": "integer",
+                          "description": "Tổng số công nhân",
+                          "example": 50
+                        },
+                        "tong_san_luong": {
+                          "type": "integer",
+                          "description": "Tổng sản lượng",
+                          "example": 25000
+                        },
+                        "trung_binh_nhom": {
+                          "type": "number",
+                          "format": "float",
+                          "description": "Trung bình số người trong nhóm",
+                          "example": 4.5
+                        },
+                        "ngay_dau_tien": {
+                          "type": "string",
+                          "format": "date",
+                          "description": "Ngày bản ghi đầu tiên",
+                          "example": "2025-01-01"
+                        },
+                        "ngay_moi_nhat": {
+                          "type": "string",
+                          "format": "date",
+                          "description": "Ngày bản ghi mới nhất",
+                          "example": "2025-06-30"
+                        },
+                        "tuan_nay": {
+                          "type": "object",
+                          "properties": {
+                            "so_ban_ghi": {
+                              "type": "integer",
+                              "description": "Số bản ghi trong tuần này",
+                              "example": 45
+                            },
+                            "san_luong": {
+                              "type": "integer",
+                              "description": "Sản lượng trong tuần này",
+                              "example": 1200
+                            }
+                          }
+                        },
+                        "top_san_pham": {
+                          "type": "array",
+                          "description": "Top sản phẩm được sản xuất nhiều nhất",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "ten_thanh_pham": {
+                                "type": "string",
+                                "description": "Tên thành phẩm",
+                                "example": "Cà chua - Hộp 500g"
+                              },
+                              "so_lan_san_xuat": {
+                                "type": "integer",
+                                "description": "Số lần sản xuất",
+                                "example": 120
+                              },
+                              "tong_so_luong": {
+                                "type": "integer",
+                                "description": "Tổng số lượng",
+                                "example": 6000
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Database connection failed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gpts/search_workers": {
+      "post": {
+        "summary": "Tìm kiếm nhân viên",
+        "description": "Tìm kiếm nhân viên đang làm việc theo tên hoặc mã nhân viên",
+        "operationId": "searchWorkers",
+        "tags": ["Workers"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["keyword"],
+                "properties": {
+                  "keyword": {
+                    "type": "string",
+                    "description": "Từ khóa tìm kiếm (tên hoặc mã nhân viên)",
+                    "example": "Nguyễn"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Số lượng kết quả tối đa (mặc định: 10)",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "example": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tìm kiếm thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "workers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID nhân viên",
+                            "example": "12345678-1234-1234-1234-123456789012"
+                          },
+                          "ma_nhan_vien": {
+                            "type": "string",
+                            "description": "Mã nhân viên",
+                            "example": "NV001"
+                          },
+                          "ho_va_ten": {
+                            "type": "string",
+                            "description": "Họ và tên",
+                            "example": "Nguyễn Văn A"
+                          },
+                          "trello_id": {
+                            "type": "string",
+                            "description": "Trello ID",
+                            "example": "TRELLO001"
+                          },
+                          "display_name": {
+                            "type": "string",
+                            "description": "Tên hiển thị",
+                            "example": "NV001 - Nguyễn Văn A"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Tổng số nhân viên tìm thấy",
+                      "example": 1
+                    },
+                    "keyword": {
+                      "type": "string",
+                      "description": "Từ khóa đã tìm kiếm",
+                      "example": "Nguyễn"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Vui lòng nhập từ khóa tìm kiếm"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Database connection failed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {},
+    "securitySchemes": {}
+  },
+  "tags": [
+    {
+      "name": "System",
+      "description": "Hệ thống và health check"
+    },
+    {
+      "name": "Production",
+      "description": "Quản lý dữ liệu sản xuất"
+    },
+    {
+      "name": "Statistics",
+      "description": "Thống kê và báo cáo"
+    },
+    {
+      "name": "Workers",
+      "description": "Quản lý nhân viên"
+    }
+  ]
+} 

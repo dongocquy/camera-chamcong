@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chỉnh sửa bản ghi sản xuất</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .edit-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .form-container {
+            padding: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+        .form-control, .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .info-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+        .search-results {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+        }
+        .search-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #f8f9fa;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .search-item:hover {
+            background-color: #f8f9fa;
+        }
+        .search-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="edit-container">
+        <div class="header">
+            <h1><i class="fas fa-edit"></i> Chỉnh sửa bản ghi sản xuất</h1>
+            <p class="mb-0">Link chỉnh sửa một lần - Hãy cẩn thận khi thay đổi dữ liệu</p>
+        </div>
+        
+        <div class="form-container">
+            <div class="info-badge">
+                <i class="fas fa-info-circle"></i>
+                <strong>Thông tin bản ghi:</strong> {{ record.ho_va_ten }} - {{ record.ngay_thuc_hien }}
+            </div>
+            
+            <div id="alertContainer"></div>
+            
+            <form id="editForm">
+                <input type="hidden" id="linkUuid" value="{{ link_uuid }}">
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Họ và tên</label>
+                            <input type="text" class="form-control" value="{{ record.ho_va_ten }}" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Thời gian</label>
+                            <input type="text" class="form-control" value="{{ record.ngay_thuc_hien }}" readonly>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Ghi chú</label>
+                    <textarea class="form-control" id="ghiChu" rows="3" placeholder="Nhập ghi chú...">{{ record.ghi_chu }}</textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Thành phẩm</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="thanhPhamSearch" placeholder="Tìm kiếm thành phẩm..." autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" onclick="searchThanhPham()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <input type="hidden" id="thanhPham" value="{{ record.thanh_pham_original }}">
+                            <div id="thanhPhamResults" class="search-results mt-2" style="display: none;"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Công đoạn</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="congDoanSearch" placeholder="Tìm kiếm công đoạn..." autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" onclick="searchCongDoan()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <input type="hidden" id="congDoan" value="{{ record.cong_doan_original }}">
+                            <div id="congDoanResults" class="search-results mt-2" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Số lượng ghi chép</label>
+                            <input type="number" class="form-control" id="soLuongGhiChep" value="{{ record.so_luong_ghichep }}" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Số người trong nhóm</label>
+                            <input type="number" class="form-control" id="soNguoiTrongNhom" value="{{ record.so_nguoi_trong_nhom }}" min="0">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Đơn giá (VNĐ)</label>
+                            <input type="number" class="form-control" value="{{ record.don_gia }}" readonly>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                    <button type="button" class="btn btn-secondary me-md-2" onclick="window.close()">
+                        <i class="fas fa-times"></i> Hủy
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tìm kiếm thành phẩm
+        async function searchThanhPham() {
+            const keyword = document.getElementById('thanhPhamSearch').value.trim();
+            if (!keyword) {
+                showAlert('Vui lòng nhập từ khóa tìm kiếm', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search_thanh_pham?keyword=${encodeURIComponent(keyword)}&limit=10`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayThanhPhamResults(data.options);
+                } else {
+                    showAlert(data.error || 'Lỗi tìm kiếm thành phẩm', 'danger');
+                }
+            } catch (error) {
+                showAlert('Lỗi kết nối server', 'danger');
+            }
+        }
+        
+        function displayThanhPhamResults(options) {
+            const resultsDiv = document.getElementById('thanhPhamResults');
+            if (options.length === 0) {
+                resultsDiv.innerHTML = '<div class="search-item text-muted">Không tìm thấy thành phẩm</div>';
+            } else {
+                resultsDiv.innerHTML = options.map(option => 
+                    `<div class="search-item" onclick="selectThanhPham('${option.oid}', '${option.ten_thanh_pham}')">
+                        ${option.ten_thanh_pham}
+                    </div>`
+                ).join('');
+            }
+            resultsDiv.style.display = 'block';
+        }
+        
+        function selectThanhPham(oid, tenThanhPham) {
+            document.getElementById('thanhPham').value = oid;
+            document.getElementById('thanhPhamSearch').value = tenThanhPham;
+            document.getElementById('thanhPhamResults').style.display = 'none';
+        }
+        
+        // Tìm kiếm công đoạn
+        async function searchCongDoan() {
+            const keyword = document.getElementById('congDoanSearch').value.trim();
+            if (!keyword) {
+                showAlert('Vui lòng nhập từ khóa tìm kiếm', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search_cong_doan?keyword=${encodeURIComponent(keyword)}&limit=10`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayCongDoanResults(data.options);
+                } else {
+                    showAlert(data.error || 'Lỗi tìm kiếm công đoạn', 'danger');
+                }
+            } catch (error) {
+                showAlert('Lỗi kết nối server', 'danger');
+            }
+        }
+        
+        function displayCongDoanResults(options) {
+            const resultsDiv = document.getElementById('congDoanResults');
+            if (options.length === 0) {
+                resultsDiv.innerHTML = '<div class="search-item text-muted">Không tìm thấy công đoạn</div>';
+            } else {
+                resultsDiv.innerHTML = options.map(option => 
+                    `<div class="search-item" onclick="selectCongDoan('${option.oid}', '${option.ten_cong_doan}')">
+                        ${option.ten_cong_doan}
+                    </div>`
+                ).join('');
+            }
+            resultsDiv.style.display = 'block';
+        }
+        
+        function selectCongDoan(oid, tenCongDoan) {
+            document.getElementById('congDoan').value = oid;
+            document.getElementById('congDoanSearch').value = tenCongDoan;
+            document.getElementById('congDoanResults').style.display = 'none';
+        }
+        
+        // Xử lý form submit
+        document.getElementById('editForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+            submitBtn.disabled = true;
+            
+            try {
+                const formData = {
+                    link_uuid: document.getElementById('linkUuid').value,
+                    ghi_chu: document.getElementById('ghiChu').value,
+                    thanh_pham: document.getElementById('thanhPham').value,
+                    so_luong_ghichep: document.getElementById('soLuongGhiChep').value,
+                    so_nguoi_trong_nhom: document.getElementById('soNguoiTrongNhom').value,
+                    cong_doan: document.getElementById('congDoan').value
+                };
+                
+                const response = await fetch('/api/edit_link/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('Cập nhật thành công! Link này đã được sử dụng và không thể dùng lại.', 'success');
+                    setTimeout(() => {
+                        window.close();
+                    }, 3000);
+                } else {
+                    showAlert(data.error || 'Lỗi cập nhật', 'danger');
+                }
+            } catch (error) {
+                showAlert('Lỗi kết nối server', 'danger');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+        
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            alertContainer.appendChild(alertDiv);
+            
+            // Tự động ẩn sau 5 giây
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+        
+        // Ẩn kết quả tìm kiếm khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#thanhPhamSearch') && !e.target.closest('#thanhPhamResults')) {
+                document.getElementById('thanhPhamResults').style.display = 'none';
+            }
+            if (!e.target.closest('#congDoanSearch') && !e.target.closest('#congDoanResults')) {
+                document.getElementById('congDoanResults').style.display = 'none';
+            }
+        });
+        
+        // Enter để tìm kiếm
+        document.getElementById('thanhPhamSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchThanhPham();
+            }
+        });
+        
+        document.getElementById('congDoanSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchCongDoan();
+            }
+        });
+    </script>
+</body>
+</html> 

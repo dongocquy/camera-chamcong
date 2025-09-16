@@ -1,0 +1,43 @@
+# AWS Configuration
+AWS_ACCESS_KEY_ID=your_aws_access_key
+AWS_SECRET_ACCESS_KEY=your_aws_secret_key
+AWS_REGION=ap-southeast-1
+
+# Face Recognition
+FACE_COLLECTION_ID=your_face_collection_id
+
+# S3 Configuration
+S3_BUCKET=your_s3_bucket_name
+S3_PREFIX_CHAMCONG=attendance/
+S3_PREFIX_KSL=ksl/
+PRESIGNED_URL_EXPIRY=259200
+
+# Slack Configuration
+SLACK_BOT_TOKEN=xoxb-your-slack-bot-token
+CHANNEL_ID=C1234567890
+CHANNEL_ID_KSL=C0987654321
+
+# SQL Server Configuration (Chỉ sử dụng cho chế độ Khoán sản lượng)
+MSSQL_HOST=your_sql_server_host
+MSSQL_USER=your_sql_server_username
+MSSQL_PASS=your_sql_server_password
+MSSQL_DATA=your_database_name
+
+# Application Settings
+FRAME_WIDTH=640
+FRAME_HEIGHT=480
+RECOGNITION_FREQUENCY=30
+RECOGNIZED_FACE_TIMEOUT=5.0
+RECOGNITION_INTERVAL=3.0
+DEBUG_FRAME_INTERVAL=60.0
+MAX_DEBUG_FRAMES=10
+DEBUG_NO_FACE=false
+
+# AWS Cognito Configuration
+COGNITO_USER_POOL_ID=ap-southeast-1_xxxxxxxxx
+COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
+COGNITO_CLIENT_SECRET=your_client_secret_if_required
+COGNITO_DOMAIN=your-cognito-domain
+
+# Flask Configuration
+SECRET_KEY=your-secret-key-change-this-in-production 

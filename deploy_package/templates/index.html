@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra cứu Thống kê Sản lượng</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Hệ thống nhận diện khuôn mặt và quản lý chấm công">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="FaceRecog">
+    <meta name="msapplication-TileColor" content="#3b82f6">
+    <meta name="msapplication-config" content="/static/browserconfig.xml">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="/static/images/icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="/static/images/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/images/icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="/static/images/icon-152x152.png">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/images/icon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/images/icon-16x16.png">
+    
+    <!-- Cache busting: 2025-06-30 15:30:00 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin: 20px auto;
+            padding: 30px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        .header h1 {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .search-form {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid #e9ecef;
+        }
+        .stats-cards {
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .table th {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 10px;
+            font-weight: 600;
+            white-space: normal;
+            word-wrap: break-word;
+            min-width: 120px;
+            vertical-align: middle;
+        }
+        .table td {
+            padding: 12px 10px;
+            vertical-align: middle;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .table tbody tr:hover {
+            background-color: rgba(102, 126, 234, 0.1);
+        }
+        .text-right {
+            text-align: right !important;
+        }
+        .text-center {
+            text-align: center !important;
+        }
+        .number-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+        .currency-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #dc3545;
+        }
+        .quantity-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #0d6efd;
+        }
+        .btn-view-image {
+            background: #28a745;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+        }
+        .btn-view-image:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #667eea;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-search {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: 600;
+            color: white;
+        }
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        /* Modal styles */
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            border: none;
+        }
+        
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+        
+        .modal-body {
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .modal-footer {
+            border-top: 1px solid #e9ecef;
+            background: #f8f9fa;
+            border-radius: 0 0 15px 15px;
+        }
+        
+        #modalImage {
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            max-width: 100%;
+        }
+        
+        .modal-dialog {
+            max-width: 90%;
+        }
+        
+        @media (max-width: 768px) {
+            .modal-dialog {
+                max-width: 95%;
+                margin: 10px;
+            }
+            
+            /* Mobile optimizations */
+            .main-container {
+                margin: 10px;
+                padding: 15px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+                margin-bottom: 5px;
+            }
+            
+            .header p {
+                font-size: 0.9rem;
+            }
+            
+            .search-form {
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+            
+            .search-form h5 {
+                font-size: 1.1rem;
+                margin-bottom: 15px;
+            }
+            
+            .stat-card {
+                padding: 15px;
+                margin-bottom: 10px;
+            }
+            
+            .stat-number {
+                font-size: 2rem;
+            }
+            
+            .stat-label {
+                font-size: 0.8rem;
+            }
+            
+            .table-container {
+                border-radius: 10px;
+                overflow-x: auto;
+            }
+            
+            .table {
+                font-size: 0.85rem;
+            }
+            
+            .table th {
+                font-size: 0.8rem;
+                padding: 8px 4px;
+            }
+            
+            .table td {
+                padding: 8px 4px;
+                font-size: 0.8rem;
+            }
+            
+            .btn-view-image {
+                padding: 4px 8px;
+                font-size: 0.7rem;
+            }
+            
+            .btn-search {
+                padding: 8px 20px;
+                font-size: 0.9rem;
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .btn-outline-secondary {
+                width: 100%;
+            }
+            
+            .form-control, .form-select {
+                font-size: 0.9rem;
+                padding: 8px 12px;
+            }
+            
+            .form-label {
+                font-size: 0.9rem;
+                margin-bottom: 5px;
+            }
+            
+            .alert {
+                padding: 10px;
+                font-size: 0.85rem;
+            }
+            
+            .loading {
+                padding: 30px;
+            }
+            
+            .loading i {
+                font-size: 1.5rem;
+            }
+            
+            .loading p {
+                font-size: 0.9rem;
+            }
+            
+            .error-message, .success-message {
+                padding: 10px;
+                font-size: 0.85rem;
+                margin: 15px 0;
+            }
+            
+            /* Modal mobile optimizations */
+            .modal-header {
+                padding: 10px 15px;
+            }
+            
+            .modal-header h5 {
+                font-size: 1rem;
+            }
+            
+            .modal-body {
+                padding: 15px;
+            }
+            
+            .modal-footer {
+                padding: 10px 15px;
+            }
+            
+            .modal-footer .btn {
+                font-size: 0.9rem;
+                padding: 6px 12px;
+            }
+            
+            #modalImage {
+                max-height: 60vh;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .container-fluid {
+                padding: 0;
+            }
+            
+            .main-container {
+                margin: 5px;
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.3rem;
+            }
+            
+            .search-form {
+                padding: 10px;
+            }
+            
+            .table {
+                font-size: 0.75rem;
+            }
+            
+            .table th, .table td {
+                padding: 6px 2px;
+                font-size: 0.75rem;
+            }
+            
+            .btn-view-image {
+                padding: 3px 6px;
+                font-size: 0.65rem;
+            }
+            
+            .stat-number {
+                font-size: 1.5rem;
+            }
+            
+            .stat-label {
+                font-size: 0.7rem;
+            }
+        }
+        
+        /* Touch-friendly improvements */
+        @media (hover: none) and (pointer: coarse) {
+            .btn-view-image {
+                min-height: 44px;
+                min-width: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .form-control, .form-select {
+                min-height: 44px;
+            }
+            
+            .btn-search, .btn-outline-secondary {
+                min-height: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="main-container">
+                    <!-- Header -->
+                    <div class="header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1><i class="fas fa-search"></i> Tra cứu Thống kê Sản lượng</h1>
+                                <p class="text-muted">Hệ thống nhận diện khuôn mặt - AWS Rekognition</p>
+                            </div>
+                            <div>
+                                <button class="btn btn-outline-danger" onclick="logout()">
+                                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="row stats-cards" id="statsContainer">
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalRecords">-</div>
+                                <div class="stat-label">Tổng số bản ghi</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-number" id="todayRecords">-</div>
+                                <div class="stat-label">Hôm nay</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-number" id="weekRecords">-</div>
+                                <div class="stat-label">Tuần này</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalAmount">-</div>
+                                <div class="stat-label">Tổng số tiền</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Form -->
+                    <div class="search-form">
+                        <h5><i class="fas fa-filter"></i> Bộ lọc tìm kiếm</h5>
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label">Tìm kiếm nhân viên</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="searchHumanInput" placeholder="Nhập mã hoặc tên nhân viên..." autocomplete="off">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="searchHumans()">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                                <input type="hidden" id="searchHumanCode" name="human_code">
+                                <input type="hidden" id="searchHumanName" name="human_name">
+                                <div id="humanSearchResults" class="mt-2" style="display: none;">
+                                    <div class="list-group" id="humanSearchList" style="max-height: 200px; overflow-y: auto;"></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Từ ngày</label>
+                                <input type="date" class="form-control" id="dateFrom">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label">Đến ngày</label>
+                                <input type="date" class="form-control" id="dateTo">
+                            </div>
+                            <div class="col-12 col-md-2">
+                                <label class="form-label">Số lượng</label>
+                                <select class="form-select" id="limitSelect">
+                                    <option value="50">50 bản ghi</option>
+                                    <option value="100">100 bản ghi</option>
+                                    <option value="200">200 bản ghi</option>
+                                    <option value="500">500 bản ghi</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-12 text-center">
+                                <button class="btn btn-search" onclick="searchRecords()">
+                                    <i class="fas fa-search"></i> Tìm kiếm
+                                </button>
+                                <button class="btn btn-outline-secondary ms-2" onclick="resetSearch()">
+                                    <i class="fas fa-redo"></i> Làm mới
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Human Info Display -->
+                    <div id="humanInfoContainer" style="display: none;">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-user"></i> Thông tin nhân viên</h6>
+                            <div id="humanInfo"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="resultsContainer">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                            <p>Đang tải dữ liệu...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="imageModalLabel">
+                        <i class="fas fa-image"></i> Hình ảnh & Chỉnh sửa thông tin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- Hình ảnh bên trái -->
+                        <div class="col-md-6">
+                            <div class="text-center">
+                                <img id="modalImage" src="" alt="Hình ảnh" class="img-fluid" style="max-height: 60vh; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            </div>
+                        </div>
+                        
+                        <!-- Form edit bên phải -->
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0"><i class="fas fa-edit"></i> Chỉnh sửa thông tin</h6>
+                                </div>
+                                <div class="card-body">
+                                    <form id="editForm">
+                                        <input type="hidden" id="editOid" name="oid">
+                                        
+                                        <div class="mb-3">
+                                            <label for="editNgayThucHien" class="form-label">Ngày thực hiện</label>
+                                            <input type="datetime-local" class="form-control" id="editNgayThucHien" name="ngay_thuc_hien" readonly>
+                                            <small class="text-muted">Ngày thực hiện không thể thay đổi</small>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editGhiChu" class="form-label">Ghi chú</label>
+                                            <textarea class="form-control" id="editGhiChu" name="ghi_chu" rows="3"></textarea>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editThanhPhamSearch" class="form-label">Thành phẩm</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="editThanhPhamSearch" placeholder="Tìm kiếm thành phẩm..." autocomplete="off">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="searchThanhPham()">
+                                                    <i class="fas fa-search"></i>
+                                                </button>
+                                            </div>
+                                            <input type="hidden" id="editThanhPham" name="thanh_pham">
+                                            <div id="thanhPhamResults" class="mt-2" style="display: none;">
+                                                <div class="list-group" id="thanhPhamList" style="max-height: 200px; overflow-y: auto;"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editCongDoanSearch" class="form-label">Công đoạn</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="editCongDoanSearch" placeholder="Tìm kiếm công đoạn..." autocomplete="off">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="searchCongDoan()">
+                                                    <i class="fas fa-search"></i>
+                                                </button>
+                                            </div>
+                                            <input type="hidden" id="editCongDoan" name="cong_doan">
+                                            <div id="congDoanResults" class="mt-2" style="display: none;">
+                                                <div class="list-group" id="congDoanList" style="max-height: 200px; overflow-y: auto;"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editSoLuongGhiChep" class="form-label">Số lượng ghi chép</label>
+                                            <input type="number" class="form-control" id="editSoLuongGhiChep" name="so_luong_ghichep" min="0" step="0.01">
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editSoNguoiTrongNhom" class="form-label">Số người trong nhóm</label>
+                                            <input type="number" class="form-control" id="editSoNguoiTrongNhom" name="so_nguoi_trong_nhom" min="0" step="1">
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="editDonGia" class="form-label">Đơn giá (VNĐ)</label>
+                                            <input type="number" class="form-control" id="editDonGia" name="don_gia" min="0" step="1000" readonly>
+                                            <small class="text-muted">Đơn giá không thể chỉnh sửa</small>
+                                        </div>
+                                        
+                                        <div class="d-grid gap-2">
+                                            <button type="button" class="btn btn-success" onclick="updateRecord()">
+                                                <i class="fas fa-save"></i> Lưu thay đổi
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary" onclick="resetEditForm()">
+                                                <i class="fas fa-undo"></i> Làm mới
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load stats khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            searchRecords();
+        });
+
+        // Lấy thống kê
+        async function loadStats() {
+            try {
+                // Hiển thị loading cho dashboard
+                const statCards = document.querySelectorAll('.stat-number');
+                statCards.forEach(card => {
+                    card.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                });
+                
+                // Lấy tham số tìm kiếm hiện tại
+                const params = new URLSearchParams({
+                    name: document.getElementById('searchHumanName').value || document.getElementById('searchHumanInput').value,
+                    human_code: document.getElementById('searchHumanCode').value,
+                    date_from: document.getElementById('dateFrom').value,
+                    date_to: document.getElementById('dateTo').value
+                });
+
+                const response = await fetch(`/api/stats?${params}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('totalRecords').textContent = data.stats.total_records.toLocaleString('vi-VN');
+                    document.getElementById('todayRecords').textContent = data.stats.today_records.toLocaleString('vi-VN');
+                    document.getElementById('weekRecords').textContent = data.stats.week_records.toLocaleString('vi-VN');
+                    document.getElementById('totalAmount').textContent = data.stats.total_amount.toLocaleString('vi-VN') + ' ₫';
+                }
+            } catch (error) {
+                console.error('Lỗi lấy thống kê:', error);
+                // Hiển thị lỗi trong dashboard
+                const statCards = document.querySelectorAll('.stat-number');
+                statCards.forEach(card => {
+                    card.textContent = 'Lỗi';
+                });
+            }
+        }
+
+        // Tìm kiếm dữ liệu
+        async function searchRecords() {
+            console.log('🔍 Bắt đầu tìm kiếm dữ liệu...');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const humanInfoContainer = document.getElementById('humanInfoContainer');
+            
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                    <p>Đang tìm kiếm...</p>
+                </div>
+            `;
+
+            try {
+                const params = new URLSearchParams({
+                    name: document.getElementById('searchHumanName').value || document.getElementById('searchHumanInput').value,
+                    human_code: document.getElementById('searchHumanCode').value,
+                    date_from: document.getElementById('dateFrom').value,
+                    date_to: document.getElementById('dateTo').value,
+                    limit: document.getElementById('limitSelect').value
+                });
+
+                console.log('🔍 Search parameters:', Object.fromEntries(params.entries()));
+                const response = await fetch(`/api/search?${params}`);
+                console.log('🔍 Search response status:', response.status);
+                
+                const data = await response.json();
+                console.log('🔍 Search response data:', {
+                    success: data.success,
+                    data_length: data.data ? data.data.length : 0,
+                    error: data.error
+                });
+
+                if (data.success) {
+                    console.log('✅ Tìm kiếm thành công, tìm thấy', data.data.length, 'bản ghi');
+                    
+                    // Hiển thị thông tin nhân viên nếu tìm theo mã
+                    const humanCode = document.getElementById('searchHumanCode').value;
+                    if (humanCode && data.data.length > 0) {
+                        console.log('👤 Hiển thị thông tin nhân viên cho mã:', humanCode);
+                        await displayHumanInfo(humanCode);
+                    } else {
+                        humanInfoContainer.style.display = 'none';
+                    }
+                    
+                    displayResults(data.data);
+                    
+                    // Cập nhật thống kê theo kết quả tìm kiếm
+                    console.log('📊 Cập nhật thống kê...');
+                    await loadStats();
+                } else {
+                    console.error('❌ Lỗi tìm kiếm:', data.error);
+                    resultsContainer.innerHTML = `
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Lỗi: ${data.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('❌ Lỗi kết nối tìm kiếm:', error);
+                resultsContainer.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Lỗi kết nối: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Tìm kiếm nhân viên
+        async function searchHumans() {
+            const keyword = document.getElementById('searchHumanInput').value.trim();
+            const resultsDiv = document.getElementById('humanSearchResults');
+            const listDiv = document.getElementById('humanSearchList');
+            
+            if (!keyword) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search_humans?keyword=${encodeURIComponent(keyword)}&limit=20`);
+                const data = await response.json();
+                
+                if (data.success && data.options.length > 0) {
+                    listDiv.innerHTML = '';
+                    
+                    data.options.forEach(option => {
+                        const item = document.createElement('a');
+                        item.href = '#';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>${option.human_code}</strong> - ${option.ho_va_ten}
+                                </div>
+                                <small class="text-muted">${option.trello_id || 'N/A'}</small>
+                            </div>
+                        `;
+                        item.onclick = function(e) {
+                            e.preventDefault();
+                            selectHuman(option);
+                        };
+                        listDiv.appendChild(item);
+                    });
+                    
+                    resultsDiv.style.display = 'block';
+                } else {
+                    listDiv.innerHTML = '<div class="list-group-item text-muted">Không tìm thấy nhân viên</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Lỗi tìm kiếm nhân viên:', error);
+                listDiv.innerHTML = '<div class="list-group-item text-danger">Lỗi tìm kiếm</div>';
+                resultsDiv.style.display = 'block';
+            }
+        }
+
+        // Chọn nhân viên từ kết quả tìm kiếm
+        function selectHuman(human) {
+            document.getElementById('searchHumanCode').value = human.human_code;
+            document.getElementById('searchHumanName').value = human.ho_va_ten;
+            document.getElementById('searchHumanInput').value = `${human.human_code} - ${human.ho_va_ten}`;
+            document.getElementById('humanSearchResults').style.display = 'none';
+        }
+
+        // Tìm kiếm nhân viên khi nhập
+        let searchTimeout;
+        document.getElementById('searchHumanInput').addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const keyword = this.value.trim();
+            
+            if (keyword.length >= 2) {
+                searchTimeout = setTimeout(() => {
+                    searchHumans();
+                }, 300);
+            } else {
+                document.getElementById('humanSearchResults').style.display = 'none';
+                // Clear hidden fields
+                document.getElementById('searchHumanCode').value = '';
+                document.getElementById('searchHumanName').value = '';
+            }
+        });
+
+        // Ẩn kết quả tìm kiếm nhân viên khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            const searchBox = document.getElementById('searchHumanInput');
+            const resultsDiv = document.getElementById('humanSearchResults');
+            
+            if (!searchBox.contains(e.target) && !resultsDiv.contains(e.target)) {
+                resultsDiv.style.display = 'none';
+            }
+        });
+
+        // Hiển thị thông tin nhân viên
+        async function displayHumanInfo(humanCode) {
+            try {
+                const response = await fetch(`/api/search_human?human_code=${humanCode}`);
+                const data = await response.json();
+                
+                const humanInfoContainer = document.getElementById('humanInfoContainer');
+                const humanInfo = document.getElementById('humanInfo');
+                
+                if (data.success) {
+                    const info = data.data;
+                    humanInfo.innerHTML = `
+                        <div class="row g-2">
+                            <div class="col-12 col-md-3">
+                                <strong>Mã nhân viên:</strong><br>
+                                <span class="text-primary">${info.human_code}</span>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <strong>Họ và tên:</strong><br>
+                                <span class="text-success">${info.ho_va_ten}</span>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <strong>Trello ID:</strong><br>
+                                <span class="text-info">${info.trello_id || 'N/A'}</span>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <strong>OID:</strong><br>
+                                <span class="text-muted small">${info.oid}</span>
+                            </div>
+                        </div>
+                    `;
+                    humanInfoContainer.style.display = 'block';
+                } else {
+                    humanInfo.innerHTML = `
+                        <div class="text-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            ${data.message}
+                        </div>
+                    `;
+                    humanInfoContainer.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Lỗi load thông tin nhân viên:', error);
+            }
+        }
+
+        // Hiển thị kết quả
+        function displayResults(data) {
+            console.log('📊 Hiển thị kết quả:', data.length, 'bản ghi');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (data.length === 0) {
+                console.log('📊 Không có dữ liệu để hiển thị');
+                resultsContainer.innerHTML = `
+                    <div class="success-message">
+                        <i class="fas fa-info-circle"></i>
+                        Không tìm thấy dữ liệu phù hợp
+                    </div>
+                `;
+                return;
+            }
+
+            let tableHTML = `
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Họ và tên</th>
+                                <th>Thành phẩm</th>
+                                <th>Công đoạn</th>
+                                <th class="text-right">Số lượng<br>ghi chép</th>
+                                <th class="text-right">Số lượng</th>
+                                <th class="text-right">Thành tiền</th>
+                                <th class="text-center">Hình ảnh</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.forEach(record => {
+                const hasImage = record.s3_url && record.s3_url !== '';
+                
+                // Debug dữ liệu số lượng ghi chép
+                console.log('📊 Record data:', {
+                    oid: record.oid,
+                    so_luong_ghichep_raw: record.so_luong_ghichep,
+                    so_luong_ghichep_type: typeof record.so_luong_ghichep,
+                    so_luong_ghichep_parsed: parseFloat(record.so_luong_ghichep)
+                });
+                
+                // Tính toán Số lượng = Số lượng ghi chép / Số người trong nhóm
+                const soLuongGhiChep = parseFloat(record.so_luong_ghichep) || 0;
+                const soNguoiTrongNhom = parseFloat(record.so_nguoi_trong_nhom) || 0;
+                const soLuong = soNguoiTrongNhom > 0 ? (soLuongGhiChep / soNguoiTrongNhom).toFixed(2) : '0.00';
+                
+                // Đơn giá (có thể lấy từ database hoặc hardcode tạm thời)
+                const donGia = record.don_gia || 0;
+                
+                // Thành tiền = Số lượng x Đơn giá
+                const thanhTien = (parseFloat(soLuong) * parseFloat(donGia)).toFixed(0);
+                
+                tableHTML += `
+                    <tr>
+                        <td>${record.ngay_thuc_hien}</td>
+                        <td>${record.ho_va_ten || 'N/A'}</td>
+                        <td>${record.thanh_pham || ''}</td>
+                        <td>${record.cong_doan || 'N/A'}</td>
+                        <td class="number-cell">${(record.so_luong_ghichep || 0).toFixed(2)}</td>
+                        <td class="quantity-cell">${soLuong}</td>
+                        <td class="currency-cell">${thanhTien.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} ₫</td>
+                        <td class="text-center">
+                            ${hasImage ? 
+                                `<button class="btn btn-view-image" onclick="showImageModal('${record.s3_url}', '${record.ghi_chu}', ${JSON.stringify(record).replace(/"/g, '&quot;')})">
+                                    <i class="fas fa-image"></i> Xem hình
+                                </button>` : 
+                                '<span class="text-muted">Không có</span>'
+                            }
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 text-center">
+                    <small class="text-muted">Tìm thấy ${data.length} bản ghi</small>
+                </div>
+            `;
+
+            resultsContainer.innerHTML = tableHTML;
+        }
+
+        // Hiển thị hình ảnh trong modal với form edit
+        async function showImageModal(imageUrl, imageTitle, recordData) {
+            try {
+                const modalImage = document.getElementById('modalImage');
+                const modalLabel = document.getElementById('imageModalLabel');
+                
+                if (!modalImage || !modalLabel) {
+                    console.error('Modal elements not found');
+                    return;
+                }
+                
+                // Cập nhật modal
+                modalImage.src = imageUrl;
+                modalLabel.innerHTML = `<i class="fas fa-image"></i> ${imageTitle}`;
+                
+                // Điền dữ liệu vào form
+                if (recordData) {
+                    fillEditForm(recordData);
+                }
+                
+                // Hiển thị modal
+                const modalElement = document.getElementById('imageModal');
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                } else {
+                    console.error('Modal element not found');
+                }
+            } catch (error) {
+                console.error('Error in showImageModal:', error);
+            }
+        }
+
+        // Tìm kiếm thành phẩm
+        async function searchThanhPham() {
+            const keyword = document.getElementById('editThanhPhamSearch').value.trim();
+            const resultsDiv = document.getElementById('thanhPhamResults');
+            const listDiv = document.getElementById('thanhPhamList');
+            
+            if (!keyword) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search_thanh_pham?keyword=${encodeURIComponent(keyword)}&limit=20`);
+                const data = await response.json();
+                
+                if (data.success && data.options.length > 0) {
+                    listDiv.innerHTML = '';
+                    
+                    data.options.forEach(option => {
+                        const item = document.createElement('a');
+                        item.href = '#';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = option.ten_thanh_pham;
+                        item.onclick = function(e) {
+                            e.preventDefault();
+                            selectThanhPham(option.oid, option.ten_thanh_pham);
+                        };
+                        listDiv.appendChild(item);
+                    });
+                    
+                    resultsDiv.style.display = 'block';
+                } else {
+                    listDiv.innerHTML = '<div class="list-group-item text-muted">Không tìm thấy thành phẩm</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Lỗi tìm kiếm thành phẩm:', error);
+                listDiv.innerHTML = '<div class="list-group-item text-danger">Lỗi tìm kiếm</div>';
+                resultsDiv.style.display = 'block';
+            }
+        }
+
+        // Chọn thành phẩm từ kết quả tìm kiếm
+        function selectThanhPham(oid, tenThanhPham) {
+            document.getElementById('editThanhPham').value = oid;
+            document.getElementById('editThanhPhamSearch').value = tenThanhPham;
+            document.getElementById('thanhPhamResults').style.display = 'none';
+        }
+
+        // Điền dữ liệu vào form edit
+        function fillEditForm(record) {
+            console.log('📝 Điền dữ liệu vào form edit:', {
+                oid: record.oid,
+                ghi_chu: record.ghi_chu,
+                so_luong_ghichep: record.so_luong_ghichep,
+                so_nguoi_trong_nhom: record.so_nguoi_trong_nhom,
+                don_gia: record.don_gia,
+                thanh_pham: record.thanh_pham,
+                cong_doan: record.cong_doan
+            });
+            
+            document.getElementById('editOid').value = record.oid || '';
+            
+            // Chuyển đổi ngày thực hiện thành format datetime-local (readonly)
+            if (record.ngay_thuc_hien) {
+                const date = new Date(record.ngay_thuc_hien);
+                const localDateTime = date.toISOString().slice(0, 16);
+                document.getElementById('editNgayThucHien').value = localDateTime;
+                console.log('📅 Ngày thực hiện:', localDateTime);
+            }
+            
+            document.getElementById('editGhiChu').value = record.ghi_chu || '';
+            document.getElementById('editSoLuongGhiChep').value = record.so_luong_ghichep ? parseFloat(record.so_luong_ghichep).toFixed(2) : '';
+            document.getElementById('editSoNguoiTrongNhom').value = record.so_nguoi_trong_nhom || '';
+            document.getElementById('editDonGia').value = record.don_gia || '';
+            
+            console.log('📝 Form values sau khi điền:', {
+                oid: document.getElementById('editOid').value,
+                ghi_chu: document.getElementById('editGhiChu').value,
+                so_luong_ghichep: document.getElementById('editSoLuongGhiChep').value,
+                so_nguoi_trong_nhom: document.getElementById('editSoNguoiTrongNhom').value,
+                don_gia: document.getElementById('editDonGia').value
+            });
+            
+            // Đặt giá trị thành phẩm (hiển thị tên, lưu OID)
+            if (record.thanh_pham && record.thanh_pham !== 'N/A' && record.thanh_pham !== 'GUID: xxxxxxxx...') {
+                document.getElementById('editThanhPham').value = record.thanh_pham_original || '';
+                document.getElementById('editThanhPhamSearch').value = record.thanh_pham || '';
+            } else {
+                document.getElementById('editThanhPham').value = '';
+                document.getElementById('editThanhPhamSearch').value = '';
+            }
+            
+            // Đặt giá trị công đoạn (hiển thị tên, lưu OID)
+            if (record.cong_doan && record.cong_doan !== 'N/A' && record.cong_doan !== '') {
+                document.getElementById('editCongDoan').value = record.cong_doan_original || '';
+                document.getElementById('editCongDoanSearch').value = record.cong_doan || '';
+            } else {
+                document.getElementById('editCongDoan').value = '';
+                document.getElementById('editCongDoanSearch').value = '';
+            }
+        }
+
+        // Reset form edit
+        function resetEditForm() {
+            document.getElementById('editForm').reset();
+            document.getElementById('thanhPhamResults').style.display = 'none';
+            document.getElementById('congDoanResults').style.display = 'none';
+        }
+
+        // Cập nhật bản ghi
+        async function updateRecord() {
+            const oid = document.getElementById('editOid').value;
+            const ghiChu = document.getElementById('editGhiChu').value;
+            const thanhPham = document.getElementById('editThanhPham').value;
+            const soLuongGhiChep = document.getElementById('editSoLuongGhiChep').value;
+            const soNguoiTrongNhom = document.getElementById('editSoNguoiTrongNhom').value;
+            const congDoan = document.getElementById('editCongDoan').value;
+            // Đơn giá không được cập nhật
+            
+            console.log('🔄 Bắt đầu cập nhật bản ghi...');
+            console.log('📝 Dữ liệu cập nhật:', {
+                oid: oid,
+                ghi_chu: ghiChu,
+                thanh_pham: thanhPham,
+                so_luong_ghichep: soLuongGhiChep,
+                so_nguoi_trong_nhom: soNguoiTrongNhom,
+                cong_doan: congDoan
+            });
+            
+            if (!oid) {
+                console.error('❌ Lỗi: Không có OID để cập nhật');
+                alert('Không có OID để cập nhật');
+                return;
+            }
+            
+            try {
+                console.log('📡 Đang gửi request đến server...');
+                const response = await fetch('/api/update_record', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        oid: oid,
+                        ghi_chu: ghiChu,
+                        thanh_pham: thanhPham,
+                        so_luong_ghichep: soLuongGhiChep,
+                        so_nguoi_trong_nhom: soNguoiTrongNhom,
+                        cong_doan: congDoan
+                    })
+                });
+                
+                console.log('📡 Response status:', response.status);
+                console.log('📡 Response headers:', Object.fromEntries(response.headers.entries()));
+                
+                const data = await response.json();
+                console.log('📄 Response data:', data);
+                
+                if (data.success) {
+                    console.log('✅ Cập nhật thành công!');
+                    alert('Cập nhật thành công!');
+                    // Đóng modal bằng Bootstrap
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('imageModal'));
+                    modal.hide();
+                    console.log('🔄 Đang làm mới danh sách...');
+                    searchRecords(); // Làm mới danh sách
+                } else {
+                    console.error('❌ Lỗi từ server:', data.error);
+                    alert('Lỗi: ' + (data.error || 'Không xác định'));
+                }
+            } catch (error) {
+                console.error('❌ Lỗi cập nhật:', error);
+                console.error('❌ Error details:', {
+                    message: error.message,
+                    stack: error.stack,
+                    name: error.name
+                });
+                alert('Lỗi kết nối server');
+            }
+        }
+
+        // Tìm kiếm thành phẩm khi nhấn Enter
+        document.getElementById('editThanhPhamSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchThanhPham();
+            }
+        });
+
+        // Ẩn kết quả tìm kiếm khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            const thanhPhamSearchBox = document.getElementById('editThanhPhamSearch');
+            const thanhPhamResultsDiv = document.getElementById('thanhPhamResults');
+            const congDoanSearchBox = document.getElementById('editCongDoanSearch');
+            const congDoanResultsDiv = document.getElementById('congDoanResults');
+            
+            // Ẩn kết quả tìm kiếm thành phẩm
+            if (!thanhPhamSearchBox.contains(e.target) && !thanhPhamResultsDiv.contains(e.target)) {
+                thanhPhamResultsDiv.style.display = 'none';
+            }
+            
+            // Ẩn kết quả tìm kiếm công đoạn
+            if (!congDoanSearchBox.contains(e.target) && !congDoanResultsDiv.contains(e.target)) {
+                congDoanResultsDiv.style.display = 'none';
+            }
+        });
+
+        // Tự động format số lượng ghi chép thành 2 chữ số thập phân khi blur
+        document.getElementById('editSoLuongGhiChep').addEventListener('blur', function() {
+            const value = this.value;
+            if (value && !isNaN(value)) {
+                this.value = parseFloat(value).toFixed(2);
+            }
+        });
+
+        // Mở hình ảnh trong tab mới (giữ lại để backup)
+        function openImage(url) {
+            window.open(url, '_blank');
+        }
+
+        // Reset tìm kiếm
+        function resetSearch() {
+            document.getElementById('searchHumanInput').value = '';
+            document.getElementById('searchHumanCode').value = '';
+            document.getElementById('searchHumanName').value = '';
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            document.getElementById('limitSelect').value = '50';
+            document.getElementById('humanInfoContainer').style.display = 'none';
+            document.getElementById('humanSearchResults').style.display = 'none';
+            searchRecords(); // Làm mới danh sách và thống kê
+        }
+
+        // Tìm kiếm khi nhấn Enter
+        document.getElementById('searchHumanInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchRecords();
+            }
+        });
+
+        // Tìm kiếm công đoạn
+        async function searchCongDoan() {
+            const keyword = document.getElementById('editCongDoanSearch').value.trim();
+            const resultsDiv = document.getElementById('congDoanResults');
+            const listDiv = document.getElementById('congDoanList');
+            
+            if (!keyword) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search_cong_doan?keyword=${encodeURIComponent(keyword)}&limit=20`);
+                const data = await response.json();
+                
+                if (data.success && data.options.length > 0) {
+                    listDiv.innerHTML = '';
+                    
+                    data.options.forEach(option => {
+                        const item = document.createElement('a');
+                        item.href = '#';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = option.ten_cong_doan;
+                        item.onclick = function(e) {
+                            e.preventDefault();
+                            selectCongDoan(option.oid, option.ten_cong_doan);
+                        };
+                        listDiv.appendChild(item);
+                    });
+                    
+                    resultsDiv.style.display = 'block';
+                } else {
+                    listDiv.innerHTML = '<div class="list-group-item text-muted">Không tìm thấy công đoạn</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Lỗi tìm kiếm công đoạn:', error);
+                listDiv.innerHTML = '<div class="list-group-item text-danger">Lỗi tìm kiếm</div>';
+                resultsDiv.style.display = 'block';
+            }
+        }
+
+        // Chọn công đoạn từ kết quả tìm kiếm
+        function selectCongDoan(oid, tenCongDoan) {
+            document.getElementById('editCongDoan').value = oid;
+            document.getElementById('editCongDoanSearch').value = tenCongDoan;
+            document.getElementById('congDoanResults').style.display = 'none';
+        }
+
+        // Tìm kiếm công đoạn khi nhấn Enter
+        document.getElementById('editCongDoanSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchCongDoan();
+            }
+        });
+
+        // Đăng xuất
+        async function logout() {
+            if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+                try {
+                    const response = await fetch('/auth/logout');
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert('Đăng xuất thành công!');
+                        window.location.href = '/auth/login';
+                    } else {
+                        alert('Lỗi đăng xuất: ' + (data.error || 'Không xác định'));
+                    }
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Lỗi kết nối server');
+                    // Vẫn chuyển hướng về trang đăng nhập
+                    window.location.href = '/auth/login';
+                }
+            }
+        }
+
+        // PWA Installation and Management
+        let deferredPrompt;
+
+        // Listen for the beforeinstallprompt event
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('PWA: Install prompt triggered');
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallButton();
+        });
+
+        // Listen for app installed event
+        window.addEventListener('appinstalled', (evt) => {
+            console.log('PWA: App was installed');
+            hideInstallButton();
+            showNotification('Ứng dụng đã được cài đặt thành công!', 'success');
+        });
+
+        // Show install button
+        function showInstallButton() {
+            let installBtn = document.getElementById('pwa-install-btn');
+            if (!installBtn) {
+                installBtn = document.createElement('button');
+                installBtn.id = 'pwa-install-btn';
+                installBtn.innerHTML = `
+                    <i class="fas fa-download me-2"></i>
+                    Cài đặt App
+                `;
+                installBtn.className = 'btn btn-primary position-fixed';
+                installBtn.style.cssText = 'bottom: 20px; right: 20px; z-index: 1050; border-radius: 25px; padding: 10px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);';
+                installBtn.onclick = installApp;
+                document.body.appendChild(installBtn);
+            }
+            installBtn.style.display = 'block';
+        }
+
+        // Hide install button
+        function hideInstallButton() {
+            const installBtn = document.getElementById('pwa-install-btn');
+            if (installBtn) {
+                installBtn.style.display = 'none';
+            }
+        }
+
+        // Install app
+        async function installApp() {
+            if (!deferredPrompt) {
+                return;
+            }
+
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            if (outcome === 'accepted') {
+                console.log('PWA: User accepted the install prompt');
+            } else {
+                console.log('PWA: User dismissed the install prompt');
+            }
+            
+            deferredPrompt = null;
+            hideInstallButton();
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show position-fixed`;
+            notification.style.cssText = 'top: 20px; right: 20px; z-index: 1060; min-width: 300px;';
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 5000);
+        }
+
+        // Online/Offline status
+        function updateOnlineStatus() {
+            const statusIndicator = document.getElementById('online-status');
+            if (statusIndicator) {
+                if (navigator.onLine) {
+                    statusIndicator.className = 'badge bg-success';
+                    statusIndicator.textContent = 'Trực tuyến';
+                    statusIndicator.title = 'Kết nối internet ổn định';
+                } else {
+                    statusIndicator.className = 'badge bg-danger';
+                    statusIndicator.textContent = 'Ngoại tuyến';
+                    statusIndicator.title = 'Không có kết nối internet';
+                    showNotification('Không có kết nối internet', 'warning');
+                }
+            }
+        }
+
+        // Listen for online/offline events
+        window.addEventListener('online', () => {
+            console.log('PWA: App is online');
+            showNotification('Kết nối internet đã được khôi phục', 'success');
+            updateOnlineStatus();
+        });
+
+        window.addEventListener('offline', () => {
+            console.log('PWA: App is offline');
+            showNotification('Không có kết nối internet', 'warning');
+            updateOnlineStatus();
+        });
+
+        // Initialize online status
+        document.addEventListener('DOMContentLoaded', () => {
+            updateOnlineStatus();
+        });
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then((registration) => {
+                        console.log('PWA: Service Worker registered successfully:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error('PWA: Service Worker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html> 
