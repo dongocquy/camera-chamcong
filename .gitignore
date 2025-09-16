@@ -138,6 +138,7 @@ logs/
 # Dataset và audio files
 dataset/
 dataset_full/
+dataset_full.zip
 audio/
 audio_ksl/
 
