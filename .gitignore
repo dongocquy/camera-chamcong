@@ -159,5 +159,6 @@ startup_greeting.mp3
 
 # Config files với sensitive data
 .env
+.env.backup
 config.ini
 secrets.json
